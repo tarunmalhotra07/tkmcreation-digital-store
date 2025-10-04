@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Store</title>
+    <style>
+        /* Global Styles & Theme */
+        :root {
+            /* Dark Theme (Default) */
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --surface-color-rgb: 30, 30, 30; /* UPDATE: RGB version for transparency */
+            --primary-text: #ffffff;
+            --secondary-text: #b3b3b3;
+            --accent-color: #00aaff;
+            --accent-hover: #0088cc;
+            --border-color: #333333;
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            --input-bg: #2a2a2a;
+        }
+
+        body.light-theme {
+            /* Light Theme */
+            --bg-color: #f0f2f5;
+            --surface-color: #ffffff;
+            --surface-color-rgb: 255, 255, 255; /* UPDATE: RGB version for transparency */
+            --primary-text: #1c1e21;
+            --secondary-text: #606770;
+            --border-color: #dddfe2;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --input-bg: #f5f6f7;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-text);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Header */
+        header {
+            position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+            padding: 15px 20px;
+            /* UPDATE: Corrected background to use the theme-aware RGB variable */
+            background-color: rgba(var(--surface-color-rgb), 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color); z-index: 1000; transition: background-color 0.3s, border-color 0.3s;
+        }
+        .header-brand { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; font-weight: 600; }
+        .header-brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+        .header-controls { display: flex; align-items: center; gap: 10px; }
+        .hamburger-btn, .theme-toggle-btn { background: none; border: none; font-size: 24px; color: var(--primary-text); cursor: pointer; transition: color 0.3s; }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background-color: var(--surface-color);
+            z-index: 1002; transition: left 0.4s ease, background-color 0.3s; display: flex; flex-direction: column;
+        }
+        .sidebar.open { left: 0; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border-color); transition: border-color 0.3s;}
+        .sidebar-header .username { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sidebar nav ul { list-style: none; flex-grow: 1; }
+        .sidebar nav a { display: block; padding: 15px 20px; color: var(--secondary-text); text-decoration: none; font-weight: 500; transition: color 0.3s, background-color 0.3s; }
+        .sidebar nav a:hover { color: var(--primary-text); background-color: rgba(0,0,0,0.05); }
+        body.light-theme .sidebar nav a:hover { background-color: rgba(0,0,0,0.05); }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1001; }
+        .sidebar-overlay.open { display: block; }
+        
+        /* Main Content & Views */
+        main { padding: 80px 20px 100px; }
+        .app-view { display: none; }
+        .app-view.active { display: block; }
+
+        /* Search Bar */
+        .search-container { margin-bottom: 30px; }
+        #search-bar {
+            width: 100%; padding: 15px 20px; font-size: 16px; border-radius: 99px; border: 1px solid var(--border-color);
+            background-color: var(--surface-color); color: var(--primary-text); box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+        #search-bar:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 4px rgba(0, 170, 255, 0.2); }
+
+        /* Product Grid & Cards */
+        .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        @media (min-width: 768px) { .product-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; } }
+
+        .product-card {
+            background-color: var(--surface-color); border-radius: 16px; overflow: hidden; box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease; display: flex; flex-direction: column;
+        }
+        .product-card:hover { transform: translateY(-8px); box-shadow: var(--card-shadow); }
+
+        .product-card-title { padding: 15px 15px 10px 15px; }
+        .product-card-title h3 {
+            font-size: 1rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; text-overflow: ellipsis; min-height: 45px;
+        }
+        .product-card img { width: 100%; height: auto; object-fit: cover; display: block; }
+        .card-footer { padding: 15px; margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+        .price-layout .original-price { text-decoration: line-through; color: var(--secondary-text); margin-right: 8px; font-size: 0.8em; transition: color 0.3s;}
+        .price-layout .discounted-price { font-size: 1.2rem; font-weight: 700; color: var(--accent-color); }
+        .btn {
+            display: inline-block; padding: 12px 25px; border-radius: 8px; border: none; cursor: pointer;
+            font-size: 16px; font-weight: 600; text-align: center; transition: background-color 0.3s, transform 0.2s;
+        }
+        .btn-primary { background-color: var(--accent-color); color: var(--primary-text); }
+        .btn-primary:hover { background-color: var(--accent-hover); }
+        .card-footer .view-btn { padding: 8px 18px; font-size: 14px; }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+            background-color: rgba(0,0,0,0.7); z-index: 2000; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal.open { opacity: 1; visibility: visible; }
+        .modal-content {
+            background-color: var(--surface-color); border-radius: 16px; padding: 30px; width: 90%; max-width: 600px;
+            max-height: 90vh; overflow-y: auto; transform: scale(0.95); transition: transform 0.3s ease, background-color 0.3s;
+        }
+        .modal.open .modal-content { transform: scale(1); }
+        .modal-close-btn { position: absolute; top: 15px; right: 15px; font-size: 24px; background: none; border: none; color: var(--secondary-text); cursor: pointer; transition: color 0.3s;}
+        
+        #product-detail-modal img { width: 100%; border-radius: 16px; margin-bottom: 20px; }
+        #product-detail-modal h2 { flex-grow: 1; margin-right: 10px; }
+        #product-detail-modal p { color: var(--secondary-text); line-height: 1.7; margin: 0; transition: color 0.3s;}
+        .price-buy-wrapper {
+            display: flex; justify-content: space-between; align-items: center; background-color: var(--input-bg);
+            padding: 15px 20px; border-radius: 12px; margin: 20px 0; transition: background-color 0.3s;
+        }
+        .title-wrapper { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        #detail-bookmark-btn { background: none; border: none; font-size: 2rem; cursor: pointer; color: var(--secondary-text); transition: color 0.3s, transform 0.3s; padding: 0 5px; line-height: 1; }
+        #detail-bookmark-btn:hover { transform: scale(1.2); }
+        #detail-bookmark-btn.bookmarked { color: #FFD700; }
+
+        /* Other UI Elements */
+        .purchase-item, .contact-card { background-color: var(--surface-color); padding: 20px; border-radius: 16px; margin-bottom: 15px; border-left: 4px solid var(--accent-color); transition: background-color 0.3s;}
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--secondary-text); transition: color 0.3s;}
+        .form-group input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--input-bg); color: var(--primary-text); font-size: 16px; transition: all 0.3s;}
+        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background-color: var(--surface-color); border-top: 1px solid var(--border-color); padding: 10px; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; z-index: 900; transition: background-color 0.3s, border-color 0.3s;}
+        .bottom-bar button { background: none; border: none; color: var(--secondary-text); cursor: pointer; font-size: 12px; transition: color 0.3s; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: var(--accent-color); color: white; padding: 12px 25px; border-radius: 50px; font-size: 14px; z-index: 9999; opacity: 0; transition: opacity 0.4s ease, bottom 0.4s ease; }
+        .toast.show { opacity: 1; bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="sidebar" id="sidebar"> <div class="sidebar-header"> <span id="username-display" class="username">Guest</span> </div> <nav id="sidebar-nav"></nav> </div>
+    
+    <header> 
+        <button class="hamburger-btn" id="hamburger-btn">☰</button> 
+        <div class="header-brand"> 
+            <img id="header-logo" src="https://via.placeholder.com/36" alt="Logo"> 
+            <span id="header-brand-name">Digital Store</span> 
+        </div>
+        <div class="header-controls">
+            <button class="theme-toggle-btn" id="theme-toggle-btn" title="Toggle Theme">☀️</button>
+        </div>
+    </header>
+
+    <main id="app">
+        <div id="products-view" class="app-view active">
+            <div class="search-container"> <input type="search" id="search-bar" placeholder="Search for products..."> </div>
+            <div id="product-grid" class="product-grid"></div>
+        </div>
+        <div id="bookmarks-view" class="app-view"> <h2>My Bookmarks</h2> <div id="bookmarks-grid" class="product-grid"></div> </div>
+        <div id="history-view" class="app-view"> <h2>My Purchase History</h2> <div id="history-list"></div> </div>
+        <div id="contact-view" class="app-view"> <h2>Contact Us</h2> <div id="contact-details" class="contact-card"></div> </div>
+    </main>
+    
+    <div class="bottom-bar" id="bottom-bar"></div>
+
+    <!-- Modals -->
+    <div id="product-detail-modal" class="modal"> <div class="modal-content"> <button class="modal-close-btn">&times;</button> <div id="product-detail-content"></div> </div> </div>
+    <div id="buy-now-modal" class="modal"> <div class="modal-content"> <button class="modal-close-btn">&times;</button> <h3>Confirm Purchase</h3> <p>Please enter your details.</p> <form id="buy-now-form"> <div class="form-group"> <label for="buyer-name">Full Name</label> <input type="text" id="buyer-name" required> </div> <div class="form-group"> <label for="buyer-email">Email</label> <input type="email" id="buyer-email" required> </div> <div class="form-group"> <label for="buyer-phone">Phone</label> <input type="tel" id="buyer-phone" required> </div> <button type="submit" class="btn btn-primary btn-full">Proceed to Pay</button> </form> </div> </div>
+    <div id="login-signup-modal" class="modal"> <div class="modal-content"> <button class="modal-close-btn">&times;</button> <h3 id="auth-form-title">Login</h3> <form id="auth-form"> <div class="form-group"> <label for="auth-email">Email</label> <input type="email" id="auth-email" required> </div> <div class="form-group"> <label for="auth-password">Password</label> <input type="password" id="auth-password" required> </div> <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">Login</button> <p style="text-align: center; margin-top: 15px;"> <a href="#" id="auth-toggle-link" style="color: var(--accent-color);">Need an account? Sign Up</a> </p> </form> </div> </div>
+    <div id="policy-modal" class="modal"> <div class="modal-content"> <button class="modal-close-btn">&times;</button> <h2 id="policy-title"></h2> <div id="policy-content" style="line-height: 1.7; color: var(--secondary-text);"></div> </div> </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-auth.js";
+        import { getDatabase, ref, onValue, set, push } from "https://www.gstatic.com/firebasejs/9.15.0/firebase-database.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDU7wbyDKx_31mZLFIpttjHQLRUZGDJfcs",
+            authDomain: "tkm-creation.firebaseapp.com",
+            databaseURL: "https://tkm-creation-default-rtdb.firebaseio.com",
+            projectId: "tkm-creation",
+            storageBucket: "tkm-creation.firebasestorage.app",
+            messagingSenderId: "671418224989",
+            appId: "1:671418224989:web:1b5ee27b27409cb94bd8b4"
+        };
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        
+        let allProducts = {};
+        let currentUser = null;
+        let userBookmarks = {};
+        
+        const DOMElements = {
+            productGrid: document.getElementById('product-grid'),
+            bookmarksGrid: document.getElementById('bookmarks-grid'),
+            historyList: document.getElementById('history-list'),
+            contactDetails: document.getElementById('contact-details'),
+            headerLogo: document.getElementById('header-logo'),
+            headerBrandName: document.getElementById('header-brand-name'),
+            sidebar: document.getElementById('sidebar'),
+            sidebarOverlay: document.getElementById('sidebar-overlay'),
+            hamburgerBtn: document.getElementById('hamburger-btn'),
+            sidebarNav: document.getElementById('sidebar-nav'),
+            usernameDisplay: document.getElementById('username-display'),
+            searchBar: document.getElementById('search-bar'),
+            productDetailModal: document.getElementById('product-detail-modal'),
+            productDetailContent: document.getElementById('product-detail-content'),
+            buyNowModal: document.getElementById('buy-now-modal'),
+            buyNowForm: document.getElementById('buy-now-form'),
+            loginSignupModal: document.getElementById('login-signup-modal'),
+            authForm: document.getElementById('auth-form'),
+            bottomBar: document.getElementById('bottom-bar'),
+            themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        };
+        
+        function fetchMeta() {
+            onValue(ref(db, 'meta/brand'), s => { const d = s.val(); if (d) { DOMElements.headerLogo.src = d.logoUrl || ''; DOMElements.headerBrandName.textContent = d.name || 'Digital Store'; document.title = d.name || 'Digital Store'; }});
+            onValue(ref(db, 'meta/contact'), s => { const d = s.val(); if (d) { DOMElements.contactDetails.innerHTML = `<p><strong>Brand:</strong> ${d.brandName||''}</p><p><strong>Operator:</strong> ${d.operator||''}</p><p><strong>Location:</strong> ${d.cityStatePin||''}</p><p><strong>Email:</strong> <a href="mailto:${d.email}">${d.email||''}</a></p><p><strong>Phone:</strong> <a href="tel:${d.phone}">${d.phone||''}</a></p><p><strong>Address:</strong> ${d.address||''}</p>`; policyContents.Socials = `<p>Connect with us:</p><p><a href="${d.socialYoutube||'#'}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color);">YouTube</a></p><p><a href="${d.socialTelegram||'#'}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color);">Telegram</a></p>`; }});
+        }
+        
+        function fetchProducts() { onValue(ref(db, 'products'), s => { allProducts = s.val() || {}; renderProducts(Object.keys(allProducts)); }); }
+        function fetchUserData(uid) {
+            onValue(ref(db, `users/${uid}/bookmarks`), s => { userBookmarks = s.val() || {}; renderProducts(Object.keys(allProducts)); renderBookmarks(); });
+            onValue(ref(db, `users/${uid}/purchases`), s => { renderPurchaseHistory(Object.keys(s.val() || {})); });
+        }
+        
+        onAuthStateChanged(auth, u => {
+            currentUser = u;
+            updateNavUI(u);
+            if (u) { fetchUserData(u.uid); DOMElements.usernameDisplay.textContent = u.email; DOMElements.buyNowForm['buyer-email'].value = u.email; } 
+            else { userBookmarks = {}; DOMElements.usernameDisplay.textContent = 'Guest'; DOMElements.buyNowForm.reset(); renderProducts(Object.keys(allProducts)); renderBookmarks(); renderPurchaseHistory([]); }
+        });
+
+        function createProductCard(productId, product) {
+            return `<div class="product-card"><div class="product-card-title"><h3>${product.title}</h3></div><img src="${product.imageUrl}" alt="${product.title}"><div class="card-footer"><div class="price-layout"><span class="original-price">₹${product.realPrice}</span><br><span class="discounted-price">₹${product.discountedPrice}</span></div><button class="btn btn-primary view-btn" data-id="${productId}">View</button></div></div>`;
+        }
+        
+        function renderProducts(pIds, term = '') { DOMElements.productGrid.innerHTML = pIds.map(id => allProducts[id].title.toLowerCase().includes(term.toLowerCase()) ? createProductCard(id, allProducts[id]) : '').join('') || '<p>No products found.</p>'; }
+        function renderBookmarks() { if (!currentUser) { DOMElements.bookmarksGrid.innerHTML = '<p>Please log in to see your bookmarks.</p>'; return; } DOMElements.bookmarksGrid.innerHTML = Object.keys(userBookmarks).map(id => allProducts[id] ? createProductCard(id, allProducts[id]) : '').join('') || '<p>You have no bookmarked items.</p>'; }
+        function renderPurchaseHistory(orderIds) {
+            if (!currentUser) { DOMElements.historyList.innerHTML = '<p>Please log in to see your purchase history.</p>'; return; }
+            if (!orderIds.length) { DOMElements.historyList.innerHTML = '<p>You have not made any purchases.</p>'; return; }
+            DOMElements.historyList.innerHTML = '';
+            orderIds.reverse().forEach(id => onValue(ref(db, `orders/${id}`), s => { const o = s.val(); if(o) { const i = document.createElement('div'); i.className = 'purchase-item'; i.innerHTML = `<h4>${o.productSnapshot.title}</h4><p>Purchased on: ${new Date(o.createdAt).toLocaleDateString()}</p>`; DOMElements.historyList.appendChild(i); }}, { onlyOnce: true }));
+        }
+        
+        function updateNavUI(user) {
+            DOMElements.sidebarNav.innerHTML = user 
+                ? `<li><a href="#" class="nav-link" data-view="products-view">Products</a></li><li><a href="#" class="nav-link" data-view="history-view">Purchase History</a></li><li><a href="#" class="nav-link" data-view="bookmarks-view">Bookmarks</a></li><li><a href="#" class="nav-link" data-view="contact-view">Contact Us</a></li><li><a href="#" id="logout-link">Logout</a></li>`
+                : `<li><a href="#" class="nav-link" data-view="products-view">Products</a></li><li><a href="#" class="nav-link" data-view="bookmarks-view">Bookmarks</a></li><li><a href="#" class="nav-link" data-view="contact-view">Contact Us</a></li><li><a href="#" id="login-signup-link">Login / Signup</a></li>`;
+        }
+        
+        DOMElements.hamburgerBtn.addEventListener('click', () => { DOMElements.sidebar.classList.add('open'); DOMElements.sidebarOverlay.classList.add('open'); });
+        DOMElements.sidebarOverlay.addEventListener('click', () => { DOMElements.sidebar.classList.remove('open'); DOMElements.sidebarOverlay.classList.remove('open'); });
+        DOMElements.sidebarNav.addEventListener('click', e => { e.preventDefault(); const t = e.target; if (t.classList.contains('nav-link')) { document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active')); document.getElementById(t.dataset.view).classList.add('active'); DOMElements.sidebar.classList.remove('open'); DOMElements.sidebarOverlay.classList.remove('open'); } else if (t.id === 'logout-link') signOut(auth); else if (t.id === 'login-signup-link') openModal(DOMElements.loginSignupModal); });
+        DOMElements.searchBar.addEventListener('input', e => renderProducts(Object.keys(allProducts), e.target.value));
+        document.getElementById('app').addEventListener('click', e => { const btn = e.target.closest('.view-btn'); if (btn) showProductDetail(btn.dataset.id); });
+        DOMElements.productDetailContent.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.id === 'detail-buy-btn') { if (!currentUser) { alert('Please log in to purchase.'); openModal(DOMElements.loginSignupModal); return; } DOMElements.buyNowForm.dataset.productId = t.dataset.id; closeModal(DOMElements.productDetailModal); openModal(DOMElements.buyNowModal); } if (t.id === 'detail-bookmark-btn') toggleBookmark(t.dataset.id); });
+        
+        function openModal(modal) { modal.classList.add('open'); }
+        function closeModal(modal) { modal.classList.remove('open'); }
+        document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.classList.contains('modal-close-btn')) closeModal(m); }));
+        
+        let isLogin = true;
+        document.getElementById('auth-toggle-link').addEventListener('click', e => { e.preventDefault(); isLogin = !isLogin; document.getElementById('auth-form-title').textContent = isLogin ? 'Login' : 'Sign Up'; document.getElementById('auth-submit-btn').textContent = isLogin ? 'Login' : 'Sign Up'; e.target.textContent = isLogin ? 'Need an account? Sign Up' : 'Already have an account? Login'; });
+        DOMElements.authForm.addEventListener('submit', e => { e.preventDefault(); const email = DOMElements.authForm['auth-email'].value, pass = DOMElements.authForm['auth-password'].value; (isLogin ? signInWithEmailAndPassword(auth, email, pass) : createUserWithEmailAndPassword(auth, email, pass)).then(() => { DOMElements.authForm.reset(); closeModal(DOMElements.loginSignupModal); }).catch(err => alert(err.message)); });
+        DOMElements.buyNowForm.addEventListener('submit', e => { e.preventDefault(); if (!currentUser) return; const currentProductForPurchase = DOMElements.buyNowForm.dataset.productId; const orderData = { productId: currentProductForPurchase, productSnapshot: allProducts[currentProductForPurchase], userInput: { name: DOMElements.buyNowForm['buyer-name'].value, email: DOMElements.buyNowForm['buyer-email'].value, phone: DOMElements.buyNowForm['buyer-phone'].value }, createdAt: new Date().toISOString(), userId: currentUser.uid }; const newOrderRef = push(ref(db, 'orders')); set(newOrderRef, orderData).then(() => set(ref(db, `users/${currentUser.uid}/purchases/${newOrderRef.key}`), true)).then(() => { window.location.href = allProducts[currentProductForPurchase].razorpayLink; }).catch(err => alert(`Order failed: ${err.message}`)); });
+        
+        function showProductDetail(productId) {
+            const product = allProducts[productId];
+            const isBookmarked = currentUser && userBookmarks[productId];
+            DOMElements.productDetailContent.innerHTML = `<img src="${product.imageUrl}" alt="${product.title}"><div class="price-buy-wrapper"><div class="price-layout"><span class="original-price">₹${product.realPrice}</span><br><span class="discounted-price">₹${product.discountedPrice}</span></div><button id="detail-buy-btn" data-id="${productId}" class="btn btn-primary">Buy Now</button></div><div class="title-wrapper"><h2>${product.title}</h2><button id="detail-bookmark-btn" data-id="${productId}" class="${isBookmarked ? 'bookmarked' : ''}" title="Bookmark">${isBookmarked ? '★' : '☆'}</button></div><p>${product.description.replace(/\n/g, '<br>')}</p>`;
+            openModal(DOMElements.productDetailModal);
+        }
+
+        function showToast(message) {
+            document.querySelector('.toast')?.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => { toast.classList.remove('show'); toast.addEventListener('transitionend', () => toast.remove()); }, 3000);
+        }
+
+        function toggleBookmark(productId) {
+            if (!currentUser) { alert('Please log in to bookmark items.'); openModal(DOMElements.loginSignupModal); return; }
+            const isCurrentlyBookmarked = !!userBookmarks[productId];
+            set(ref(db, `users/${currentUser.uid}/bookmarks/${productId}`), isCurrentlyBookmarked ? null : true)
+                .then(() => {
+                    const btn = document.getElementById('detail-bookmark-btn');
+                    if (btn) { 
+                        if (isCurrentlyBookmarked) { btn.textContent = '☆'; btn.classList.remove('bookmarked'); showToast('Bookmark removed'); } 
+                        else { btn.textContent = '★'; btn.classList.add('bookmarked'); showToast('Product bookmarked!'); }
+                    }
+                });
+        }
+        
+        const applyTheme = (theme) => {
+            if (theme === 'light') { document.body.classList.add('light-theme'); DOMElements.themeToggleBtn.textContent = '🌙'; } 
+            else { document.body.classList.remove('light-theme'); DOMElements.themeToggleBtn.textContent = '☀️'; }
+        };
+        DOMElements.themeToggleBtn.addEventListener('click', () => { const newTheme = document.body.classList.contains('light-theme') ? 'dark' : 'light'; localStorage.setItem('theme', newTheme); applyTheme(newTheme); });
+        applyTheme(localStorage.getItem('theme') || 'dark');
+
+        const policyContents = {
+            'Refund Policy': `<h4>Last updated: August 2025</h4><p>Since our products are digital and delivered instantly, all sales are final. We do not offer refunds.</p><p>If you face any technical issues, please contact our support team for assistance.</p><p><strong>Exceptions:</strong> Accidental duplicate purchases can be reported within 24 hours for a possible resolution.</p>`,
+            'Terms & Conditions': `<h4>1. Acceptance</h4><p>By using our service, you agree to these terms.</p><h4>2. License</h4><p>Products are for personal or specified professional use only. Reselling is prohibited.</p><h4>3. Account</h4><p>You are responsible for your account's confidentiality.</p>`,
+            'Delivery Policy': `<h4>Instant Digital Delivery</h4><p>Products are delivered electronically upon successful payment. You will receive an email and can also access them in your "Purchase History".</p>`,
+            'Privacy Policy': `<h4>1. Data Collection</h4><p>We collect your name, email, and phone for transactions.</p><h4>2. Data Use</h4><p>We use your data to process orders and provide customer service. We do not sell your data.</p><h4>3. Security</h4><p>Payment details are handled by a secure third-party gateway.</p>`,
+            'Socials': ``
+        };
+        const policyButtons = ['Refund Policy', 'Terms & Conditions', 'Delivery Policy', 'Privacy Policy', 'Socials'];
+        DOMElements.bottomBar.innerHTML = policyButtons.map(p => `<button data-policy="${p}">${p}</button>`).join('');
+        DOMElements.bottomBar.addEventListener('click', e => {
+            const key = e.target.dataset.policy;
+            if (key && policyContents[key]) {
+                document.getElementById('policy-title').textContent = key;
+                document.getElementById('policy-content').innerHTML = policyContents[key];
+                openModal(document.getElementById('policy-modal'));
+            }
+        });
+
+        fetchMeta();
+        fetchProducts();
+    </script>
+</body>
+</html>
